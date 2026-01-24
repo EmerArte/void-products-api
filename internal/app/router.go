@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func SetupRouter(productHandler *handler.ProductHandler, orderHandler *handler.OrderHandler, cfg *config.Config) *gin.Engine {
+func SetupRouter(productHandler *handler.ProductHandler, orderHandler *handler.OrderHandler, imageHandler *handler.ImageHandler, cfg *config.Config) *gin.Engine {
 	router := gin.New()
 	router.Use(customhttp.Recovery())
 	router.Use(customhttp.Logger())
@@ -62,6 +62,13 @@ func SetupRouter(productHandler *handler.ProductHandler, orderHandler *handler.O
 
 			// Get order by code (admin/internal)
 			orders.GET("/:code", orderHandler.GetByCode)
+		}
+
+		// Image upload endpoints
+		images := v1.Group("/images")
+		{
+			images.POST("/upload", imageHandler.Upload)
+			images.DELETE("", imageHandler.Delete)
 		}
 	}
 

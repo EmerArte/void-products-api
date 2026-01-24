@@ -8,10 +8,11 @@ import (
 
 // Config holds all configuration for the application
 type Config struct {
-	Server   ServerConfig
-	Database DatabaseConfig
-	Logger   LoggerConfig
-	CORS     CORSConfig
+	Server     ServerConfig
+	Database   DatabaseConfig
+	Logger     LoggerConfig
+	CORS       CORSConfig
+	Cloudinary CloudinaryConfig
 }
 
 // ServerConfig holds server-specific configuration
@@ -25,6 +26,13 @@ type CORSConfig struct {
 	AllowedOrigins []string // List of allowed origins (e.g., "http://localhost:3000")
 	AllowedMethods []string // List of allowed HTTP methods
 	AllowedHeaders []string // List of allowed headers
+}
+
+// CloudinaryConfig holds Cloudinary-specific configuration
+type CloudinaryConfig struct {
+	CloudName string
+	APIKey    string
+	APISecret string
 }
 
 // DatabaseConfig holds database-specific configuration
@@ -62,6 +70,11 @@ func LoadConfig() (*Config, error) {
 			AllowedOrigins: getEnvAsSlice("CORS_ALLOWED_ORIGINS", []string{"*"}),
 			AllowedMethods: getEnvAsSlice("CORS_ALLOWED_METHODS", []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"}),
 			AllowedHeaders: getEnvAsSlice("CORS_ALLOWED_HEADERS", []string{"Content-Type", "Authorization", "X-Requested-With"}),
+		},
+		Cloudinary: CloudinaryConfig{
+			CloudName: getEnv("CLOUDINARY_CLOUD_NAME", ""),
+			APIKey:    getEnv("CLOUDINARY_API_KEY", ""),
+			APISecret: getEnv("CLOUDINARY_API_SECRET", ""),
 		},
 	}
 

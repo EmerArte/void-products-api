@@ -13,6 +13,7 @@ import (
 	"github.com/emerarteaga/products-api/internal/domain/order"
 	"github.com/emerarteaga/products-api/internal/domain/product"
 	"github.com/emerarteaga/products-api/internal/handler"
+	"github.com/emerarteaga/products-api/internal/infra/cloudinary"
 	"github.com/emerarteaga/products-api/internal/infra/logger"
 	"github.com/emerarteaga/products-api/internal/infra/mongo"
 	"github.com/emerarteaga/products-api/internal/repository"
@@ -70,8 +71,16 @@ func (s *Server) Start() error {
 	orderService := order.NewService(orderRepo)
 	orderHandler := handler.NewOrderHandler(orderService)
 
+	// Initialize Cloudinary client and image handler
+	cloudinaryClient, err := cloudinary.NewClient(&s.config.Cloudinary)
+	if err != nil {
+		logger.Warn("failed to initialize Cloudinary client", "error", err)
+		// Continue without Cloudinary - handler will return errors if used
+	}
+	imageHandler := handler.NewImageHandler(cloudinaryClient)
+
 	gin.SetMode(s.config.Server.Mode)
-	router := SetupRouter(productHandler, orderHandler, s.config)
+	router := SetupRouter(productHandler, orderHandler, imageHandler, s.config)
 
 	s.httpServer = &http.Server{
 		Addr:    fmt.Sprintf(":%d", s.config.Server.Port),
