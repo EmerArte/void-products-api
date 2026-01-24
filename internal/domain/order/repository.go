@@ -58,4 +58,8 @@ type Repository interface {
 
 	// GetMetrics returns aggregated order metrics
 	GetMetrics(ctx context.Context, filters OrderFilters) (*OrderMetrics, error)
+
+	// CountByCustomer counts orders for a specific customer in a company
+	// Used for generating sequential order codes
+	CountByCustomer(ctx context.Context, companyID, identification string, idType IDType) (int64, error)
 }

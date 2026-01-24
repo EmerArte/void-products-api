@@ -11,6 +11,8 @@ A REST API for product management built with Go, Gin, and MongoDB following Clea
 
 ### Orders Module (NEW)
 - ✅ Create orders (DELIVERY & ON_SITE)
+- ✅ Customer-based order tracking codes
+- ✅ Product customization support (same product with different options)
 - ✅ Public order tracking
 - ✅ Partial updates (PATCH - operational changes)
 - ✅ Full modifications (PUT - product changes)
@@ -110,11 +112,14 @@ curl -X POST http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
     "sale_type": "DELIVERY",
+    "payment_type": "CASH",
     "products": [{"id": "product-uuid", "name": "Laptop", "price": 99999, "quantity": 1}],
-    "customer": {"name": "John Doe", "phone": "+573001234567", "identification": "123456", "id_type": "CC"},
+    "customer": {"identification": "123456789", "id_type": "CC", "name": "John Doe", "phone": "+573001234567"},
     "shipping_address": "123 Main St"
   }'
 ```
+
+> **Order Code Format:** Orders receive a tracking code in the format `{company_id}-{identification}-{id_type}-{sequential_number}`. The frontend should display only the sequential number (last part) to users.
 
 ## 📁 Project Structure
 

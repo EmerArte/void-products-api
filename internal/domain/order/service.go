@@ -75,14 +75,24 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*Order, error)
 		return nil, fmt.Errorf("validation error: %w", err)
 	}
 
-	// Check if code already exists (very unlikely but possible)
+	// Generate order code based on customer info
+	if o.Customer != nil {
+		orderCount, err := s.repo.CountByCustomer(ctx, o.CompanyID, o.Customer.Identification, o.Customer.IDType)
+		if err != nil {
+			return nil, fmt.Errorf("failed to count customer orders: %w", err)
+		}
+		o.SetOrderCode(orderCount)
+	} else {
+		return nil, ErrCustomerRequiredForOrderCode
+	}
+
+	// Check if code already exists (race condition protection)
 	exists, err := s.repo.ExistsByCode(ctx, o.Code)
 	if err != nil {
 		return nil, fmt.Errorf("failed to check code existence: %w", err)
 	}
 	if exists {
-		// Regenerate code and try again
-		o.Code = generateOrderCode()
+		return nil, ErrOrderCodeAlreadyExists
 	}
 
 	// Save to repository

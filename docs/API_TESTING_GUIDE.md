@@ -623,6 +623,76 @@ curl -X PUT http://localhost:8080/api/v1/products/{PRODUCT_ID} \
 
 ---
 
+## Order Code Format
+
+The order code follows a structured format that allows easy tracking:
+
+```
+{company_id}-{customer_identification}-{id_type}-{sequential_number}
+```
+
+**Components:**
+- `company_id`: The company's unique identifier
+- `customer_identification`: Customer's ID number (cédula, passport, etc.)
+- `id_type`: Type of identification (CC, CE, PASSPORT, NIT)
+- `sequential_number`: Customer's order count, padded to at least 4 digits
+
+**Examples:**
+- First order: `550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001`
+- Second order: `550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0002`
+- 1000th order: `550e8400-e29b-41d4-a716-446655440000-3827994902-CC-1000`
+
+**Frontend Display:**
+The frontend should extract and display only the last part (sequential number) to users for easy reference. For example, instead of showing the full code, display just `0001` or `0002`.
+
+---
+
+## Customer Requirements
+
+| Sale Type | Customer Required | Required Fields |
+|-----------|------------------|-----------------|
+| DELIVERY  | ✅ Yes | identification, id_type, name, phone, shipping_address |
+| ON_SITE   | ✅ Yes | identification, id_type |
+
+> **Note:** Customer information is required for all order types to generate the unique order tracking code.
+
+---
+
+## Product Customization
+
+Orders support **duplicate products with different customizations**. This allows customers to order the same product multiple times with different options:
+
+```json
+{
+  "products": [
+    {
+      "id": "product-123",
+      "name": "Ice Cream",
+      "description": "Flavor: Vanilla",
+      "observation": "Extra sprinkles",
+      "price": 5000,
+      "quantity": 1
+    },
+    {
+      "id": "product-123",
+      "name": "Ice Cream",
+      "description": "Flavor: Chocolate",
+      "observation": "No toppings",
+      "price": 5000,
+      "quantity": 2
+    }
+  ]
+}
+```
+
+The `description` and `observation` fields are used to capture product customizations like:
+- Flavor selections
+- Size options
+- Special instructions
+- Dietary preferences
+
+---
+
 ## Order Status Lifecycle
 
 ```
@@ -687,7 +757,7 @@ curl -X POST http://localhost:8080/api/v1/orders \
   "success": true,
   "data": {
     "id": "880e8400-e29b-41d4-a716-446655440003",
-    "code": "ORD-1735776000123456789-ab12cd34",
+    "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
     "status": "CREATED",
     "sale_type": "DELIVERY",
     "total": 39900,
@@ -699,6 +769,10 @@ curl -X POST http://localhost:8080/api/v1/orders \
 ```
 
 **⚠️ SAVE THE ORDER CODE** - You'll need it for subsequent tests!
+
+> **Order Code Format:** `company_id-identification-id_type-sequential_number`
+> - The sequential number is the customer's order count (padded to at least 4 digits)
+> - Frontend should display only the last part (e.g., "0001") to users for easy reference
 
 ### Test 2: Create ON_SITE Order (Restaurant Table)
 
@@ -722,6 +796,12 @@ curl -X POST http://localhost:8080/api/v1/orders \
     }
   ],
   "table_number": 5,
+  "customer": {
+    "identification": "1234567890",
+    "id_type": "CC",
+    "name": "María García",
+    "phone": "+573001234567"
+  },
   "note": "Mesa cerca de la ventana"
 }'
 ```
@@ -732,7 +812,7 @@ curl -X POST http://localhost:8080/api/v1/orders \
   "success": true,
   "data": {
     "id": "...",
-    "code": "ORD-1735776120000000000-xy45zw89",
+    "code": "550e8400-e29b-41d4-a716-446655440000-1234567890-CC-0001",
     "status": "CREATED",
     "sale_type": "ON_SITE",
     "total": 18000,
@@ -743,11 +823,13 @@ curl -X POST http://localhost:8080/api/v1/orders \
 }
 ```
 
+> **Note:** Customer information is now required for ON_SITE orders to generate the order tracking code.
+
 ### Test 3: Track Order (Public - No Auth)
 
 ```bash
 # Replace with your actual order code from Test 1 or 2
-curl -X GET "http://localhost:8080/api/v1/orders/track/ORD-1735776000123456789-ab12cd34"
+curl -X GET "http://localhost:8080/api/v1/orders/track/550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001"
 ```
 
 **Expected Response (200 OK):**
@@ -755,7 +837,7 @@ curl -X GET "http://localhost:8080/api/v1/orders/track/ORD-1735776000123456789-a
 {
   "success": true,
   "data": {
-    "code": "ORD-1735776000123456789-ab12cd34",
+    "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
     "status": "CREATED",
     "customer_name": "CARLOS ARTURO MARTINEZ",
     "updated_at": "2026-01-01T18:00:00Z"
@@ -769,13 +851,15 @@ curl -X GET "http://localhost:8080/api/v1/orders/track/ORD-1735776000123456789-a
 - Customer name (NOT identification or phone)
 - Last update timestamp
 
+> **Tip for Frontend:** Extract the last part of the code (e.g., `0001`) to display to users as their order number.
+
 ### Test 4: Partial Update - Change Status to VERIFIED
 
 ```bash
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "status": "VERIFIED"
 }'
 ```
@@ -789,7 +873,7 @@ Returns full order with status updated to "VERIFIED"
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "note": "Cliente confirmó la dirección por teléfono",
   "payment_receipt_url": "https://example.com/receipts/updated-payment.jpg",
   "payment_account_id": "990e8400-e29b-41d4-a716-446655440099"
@@ -802,7 +886,7 @@ curl -X PATCH http://localhost:8080/api/v1/orders \
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "status": "IN_PROGRESS"
 }'
 ```
@@ -814,7 +898,7 @@ curl -X PATCH http://localhost:8080/api/v1/orders \
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "products": [
     {
       "id": "test-product",
@@ -842,7 +926,7 @@ curl -X PATCH http://localhost:8080/api/v1/orders \
 curl -X PUT http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "products": [
     {
       "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -868,7 +952,7 @@ curl -X PUT http://localhost:8080/api/v1/orders \
   "success": true,
   "data": {
     "id": "...",
-    "code": "ORD-1735776000123456789-ab12cd34",
+    "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
     "status": "VERIFIED",
     "sale_type": "DELIVERY",
     "products": [...],
@@ -891,7 +975,7 @@ curl -X PUT http://localhost:8080/api/v1/orders \
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "status": "OUT_FOR_DELIVERY"
 }'
 ```
@@ -903,7 +987,7 @@ curl -X PATCH http://localhost:8080/api/v1/orders \
 curl -X PUT http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "products": [
     {
       "id": "test",
@@ -930,7 +1014,7 @@ curl -X PUT http://localhost:8080/api/v1/orders \
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "status": "DELIVERED"
 }'
 ```
@@ -942,7 +1026,7 @@ curl -X PATCH http://localhost:8080/api/v1/orders \
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "status": "IN_PROGRESS"
 }'
 ```
@@ -963,7 +1047,7 @@ curl -X PATCH http://localhost:8080/api/v1/orders \
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776120000000000-xy45zw89",
+  "code": "550e8400-e29b-41d4-a716-446655440000-1234567890-CC-0001",
   "status": "CANCELLED",
   "note": "Cliente canceló el pedido por teléfono"
 }'
@@ -972,7 +1056,7 @@ curl -X PATCH http://localhost:8080/api/v1/orders \
 ### Test 14: Get Order by Code (Admin - Full Details)
 
 ```bash
-curl -X GET "http://localhost:8080/api/v1/orders/ORD-1735776000123456789-ab12cd34"
+curl -X GET "http://localhost:8080/api/v1/orders/550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001"
 ```
 
 **Expected Response (200 OK):**
@@ -981,7 +1065,7 @@ curl -X GET "http://localhost:8080/api/v1/orders/ORD-1735776000123456789-ab12cd3
   "success": true,
   "data": {
     "id": "880e8400-e29b-41d4-a716-446655440003",
-    "code": "ORD-1735776000123456789-ab12cd34",
+    "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
     "status": "DELIVERED",
     "sale_type": "DELIVERY",
     "products": [
@@ -1196,7 +1280,7 @@ curl -X GET "http://localhost:8080/api/v1/orders/metrics?sale_type=ON_SITE"
 curl -X PATCH http://localhost:8080/api/v1/orders \
   -H "Content-Type: application/json" \
   -d '{
-  "code": "ORD-1735776000123456789-ab12cd34",
+  "code": "550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001",
   "status": "VERIFIEDed"
 }'
 ```
@@ -1442,7 +1526,7 @@ curl -X GET "http://localhost:8080/api/v1/orders/track/INVALID-CODE"
 ### Customer: Track My Order
 ```bash
 # Customer receives order code via email/SMS
-curl -X GET "http://localhost:8080/api/v1/orders/track/ORD-1735776000123456789-ab12cd34"
+curl -X GET "http://localhost:8080/api/v1/orders/track/550e8400-e29b-41d4-a716-446655440000-3827994902-CC-0001"
 ```
 
 ### Admin: View Today's Orders

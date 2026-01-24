@@ -255,6 +255,32 @@ curl -X POST http://localhost:8080/api/v1/orders \
 }
 ```
 
+### Test 4: Missing Customer for ON_SITE Order
+
+Customer information is now required for all order types (both DELIVERY and ON_SITE) to generate the order tracking code.
+
+**Request:**
+```bash
+curl -X POST http://localhost:8080/api/v1/orders \
+  -H "Content-Type: application/json" \
+  -d '{
+    "sale_type": "ON_SITE",
+    "products": [{"id": "123", "name": "Coffee", "price": 5000, "quantity": 1}],
+    "table_number": 5
+  }'
+```
+
+**Response:**
+```json
+{
+  "success": false,
+  "error": "customer information is required to generate order code",
+  "message": "Validation error"
+}
+```
+
+> **Note:** Both ON_SITE and DELIVERY orders require customer information with at least `identification` and `id_type` fields.
+
 ## Frontend Integration
 
 ### Parsing Validation Errors

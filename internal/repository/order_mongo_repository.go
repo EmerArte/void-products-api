@@ -60,6 +60,14 @@ func (r *orderMongoRepository) CreateIndexes(ctx context.Context) error {
 				{Key: "created_at", Value: -1},
 			},
 		},
+		// Index for counting orders by customer (used for order code generation)
+		{
+			Keys: bson.D{
+				{Key: "company_id", Value: 1},
+				{Key: "customer.identification", Value: 1},
+				{Key: "customer.id_type", Value: 1},
+			},
+		},
 	}
 
 	_, err := r.collection.Indexes().CreateMany(ctx, indexes)
@@ -369,4 +377,23 @@ func (r *orderMongoRepository) applyFilters(filter bson.M, filters order.OrderFi
 			filter["created_at"] = dateFilter
 		}
 	}
+}
+
+// CountByCustomer counts orders for a specific customer in a company
+func (r *orderMongoRepository) CountByCustomer(ctx context.Context, companyID, identification string, idType order.IDType) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	filter := bson.M{
+		"company_id":              companyID,
+		"customer.identification": identification,
+		"customer.id_type":        idType,
+	}
+
+	count, err := r.collection.CountDocuments(ctx, filter)
+	if err != nil {
+		return 0, fmt.Errorf("failed to count customer orders: %w", err)
+	}
+
+	return count, nil
 }

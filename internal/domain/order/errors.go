@@ -29,9 +29,11 @@ var (
 // Customer validation errors
 var (
 	ErrCustomerRequiredForDelivery    = errors.New("customer information is required for delivery orders")
+	ErrCustomerRequiredForOrderCode   = errors.New("customer information is required to generate order code")
 	ErrCustomerNameRequired           = errors.New("customer name is required")
 	ErrCustomerPhoneRequired          = errors.New("customer phone is required")
 	ErrCustomerIdentificationRequired = errors.New("customer identification is required")
+	ErrCustomerIDTypeRequired         = errors.New("customer ID type is required")
 	ErrInvalidIDType                  = errors.New("invalid customer ID type")
 )
 

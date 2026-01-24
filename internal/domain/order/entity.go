@@ -84,11 +84,12 @@ type Customer struct {
 }
 
 // NewOrder creates a new order
+// The code will be generated after setting companyID and customer info
 func NewOrder(saleType SaleType, products []OrderProduct) *Order {
 	now := time.Now()
 	order := &Order{
 		ID:        uuid.New().String(),
-		Code:      generateOrderCode(),
+		Code:      "", // Will be set after customer info is available
 		Status:    StatusCreated,
 		SaleType:  saleType,
 		Products:  products,
@@ -97,6 +98,13 @@ func NewOrder(saleType SaleType, products []OrderProduct) *Order {
 	}
 	order.CalculateTotal()
 	return order
+}
+
+// SetOrderCode sets the order code based on customer info and order count
+func (o *Order) SetOrderCode(orderCount int64) {
+	if o.Customer != nil {
+		o.Code = GenerateOrderCode(o.CompanyID, o.Customer.Identification, o.Customer.IDType, orderCount)
+	}
 }
 
 // CalculateTotal calculates the total amount from products
@@ -125,7 +133,7 @@ func (o *Order) Validate() error {
 		return ErrNoProducts
 	}
 
-	for i, product := range o.Products {
+	for _, product := range o.Products {
 		if product.ID == "" {
 			return ErrInvalidProductID
 		}
@@ -138,12 +146,6 @@ func (o *Order) Validate() error {
 		if product.Price < 0 {
 			return ErrInvalidProductPrice
 		}
-		// Check for duplicate products
-		for j := i + 1; j < len(o.Products); j++ {
-			if o.Products[j].ID == product.ID {
-				return ErrDuplicateProduct
-			}
-		}
 	}
 
 	// Validate sale type specific rules
@@ -151,6 +153,12 @@ func (o *Order) Validate() error {
 	case SaleTypeDelivery:
 		if o.Customer == nil {
 			return ErrCustomerRequiredForDelivery
+		}
+		if o.Customer.Identification == "" {
+			return ErrCustomerIdentificationRequired
+		}
+		if o.Customer.IDType == "" {
+			return ErrCustomerIDTypeRequired
 		}
 		if o.Customer.Name == "" {
 			return ErrCustomerNameRequired
@@ -165,6 +173,15 @@ func (o *Order) Validate() error {
 			return ErrTableNumberNotAllowedForDelivery
 		}
 	case SaleTypeOnSite:
+		if o.Customer == nil {
+			return ErrCustomerRequiredForOrderCode
+		}
+		if o.Customer.Identification == "" {
+			return ErrCustomerIdentificationRequired
+		}
+		if o.Customer.IDType == "" {
+			return ErrCustomerIDTypeRequired
+		}
 		if o.TableNumber == nil {
 			return ErrTableNumberRequiredForOnSite
 		}
@@ -309,9 +326,41 @@ func (o *Order) UpdateProducts(products []OrderProduct) error {
 	return nil
 }
 
-// generateOrderCode generates a unique order code
-func generateOrderCode() string {
-	timestamp := time.Now().UnixNano()
-	randomPart := uuid.New().String()[:8]
-	return fmt.Sprintf("ORD-%d-%s", timestamp, randomPart)
+// GenerateOrderCode generates a unique order code with format:
+// company_id-identification-id_type-order_count
+// The order_count is padded with zeros to have at least 4 digits
+func GenerateOrderCode(companyID, identification string, idType IDType, orderCount int64) string {
+	// Next order number (count + 1)
+	nextOrderNumber := orderCount + 1
+	// Format with at least 4 digits, padded with zeros
+	formattedCount := fmt.Sprintf("%04d", nextOrderNumber)
+	return fmt.Sprintf("%s-%s-%s-%s", companyID, identification, string(idType), formattedCount)
+}
+
+// ExtractOrderNumber extracts the order number (last part) from the order code
+// This is the part that users need to remember
+func ExtractOrderNumber(code string) string {
+	parts := splitOrderCode(code)
+	if len(parts) < 4 {
+		return code
+	}
+	return parts[len(parts)-1]
+}
+
+// splitOrderCode splits the order code by separator
+func splitOrderCode(code string) []string {
+	var parts []string
+	part := ""
+	for _, c := range code {
+		if c == '-' {
+			parts = append(parts, part)
+			part = ""
+		} else {
+			part += string(c)
+		}
+	}
+	if part != "" {
+		parts = append(parts, part)
+	}
+	return parts
 }
