@@ -2,22 +2,27 @@ package order
 
 import (
 	"context"
+	"errors"
 	"fmt"
+
+	"github.com/emerarteaga/products-api/internal/domain/product"
 )
 
 // Service handles business logic for orders
 type Service struct {
-	repo Repository
+	repo        Repository
+	productRepo product.Repository
 }
 
 // NewService creates a new order service
-func NewService(repo Repository) *Service {
-	return &Service{repo: repo}
+func NewService(repo Repository, productRepo product.Repository) *Service {
+	return &Service{repo: repo, productRepo: productRepo}
 }
 
 // CreateInput represents input for creating an order
 type CreateInput struct {
 	SaleType          SaleType
+	PaymentType       PaymentType
 	Products          []OrderProduct
 	Note              *string
 	Customer          *Customer
@@ -31,6 +36,7 @@ type CreateInput struct {
 type PartialUpdateInput struct {
 	Status            *OrderStatus
 	Note              *string
+	PaymentType       *PaymentType
 	PaymentReceiptURL *string
 	PaymentAccountID  *string
 }
@@ -41,6 +47,7 @@ type ModifyInput struct {
 	ShippingAddress *string
 	Customer        *Customer
 	Note            *string
+	PaymentType     *PaymentType
 }
 
 // Create creates a new order
@@ -48,11 +55,18 @@ func (s *Service) Create(ctx context.Context, input CreateInput) (*Order, error)
 	// Create new order
 	o := NewOrder(input.SaleType, input.Products)
 
+	companyID, err := s.resolveCompanyID(ctx, input.Products)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve company ID: %w", err)
+	}
+	o.CompanyID = companyID
+
 	// Set optional fields
 	o.Note = input.Note
 	o.Customer = input.Customer
 	o.ShippingAddress = input.ShippingAddress
 	o.TableNumber = input.TableNumber
+	o.PaymentType = input.PaymentType
 	o.PaymentReceiptURL = input.PaymentReceiptURL
 	o.PaymentAccountID = input.PaymentAccountID
 
@@ -130,6 +144,10 @@ func (s *Service) PartialUpdate(ctx context.Context, code string, input PartialU
 		order.Note = input.Note
 	}
 
+	if input.PaymentType != nil {
+		order.PaymentType = *input.PaymentType
+	}
+
 	if input.PaymentReceiptURL != nil {
 		order.PaymentReceiptURL = input.PaymentReceiptURL
 	}
@@ -168,6 +186,20 @@ func (s *Service) Modify(ctx context.Context, code string, input ModifyInput) (*
 		if err := order.UpdateProducts(input.Products); err != nil {
 			return nil, err
 		}
+
+		companyID, err := s.resolveCompanyID(ctx, input.Products)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve company ID: %w", err)
+		}
+		order.CompanyID = companyID
+	}
+
+	if order.CompanyID == "" {
+		companyID, err := s.resolveCompanyID(ctx, order.Products)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve company ID: %w", err)
+		}
+		order.CompanyID = companyID
 	}
 
 	// Update other fields
@@ -183,6 +215,10 @@ func (s *Service) Modify(ctx context.Context, code string, input ModifyInput) (*
 		order.Note = input.Note
 	}
 
+	if input.PaymentType != nil {
+		order.PaymentType = *input.PaymentType
+	}
+
 	// Validate updated order
 	if err := order.Validate(); err != nil {
 		return nil, fmt.Errorf("validation error: %w", err)
@@ -194,6 +230,41 @@ func (s *Service) Modify(ctx context.Context, code string, input ModifyInput) (*
 	}
 
 	return order, nil
+}
+
+func (s *Service) resolveCompanyID(ctx context.Context, products []OrderProduct) (string, error) {
+	if len(products) == 0 {
+		return "", ErrNoProducts
+	}
+
+	var companyID string
+	for _, p := range products {
+		if p.ID == "" {
+			return "", ErrInvalidProductID
+		}
+
+		productEntity, err := s.productRepo.FindByID(ctx, p.ID)
+		if err != nil {
+			if errors.Is(err, product.ErrProductNotFound) {
+				return "", ErrProductNotFound
+			}
+			return "", fmt.Errorf("failed to get product: %w", err)
+		}
+
+		if productEntity.CompanyID == "" {
+			return "", ErrCompanyIDRequired
+		}
+
+		if companyID == "" {
+			companyID = productEntity.CompanyID
+			continue
+		}
+		if companyID != productEntity.CompanyID {
+			return "", ErrProductCompanyMismatch
+		}
+	}
+
+	return companyID, nil
 }
 
 // GetAll retrieves all orders with filters

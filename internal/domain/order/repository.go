@@ -4,6 +4,7 @@ import "context"
 
 // OrderFilters represents filters for querying orders
 type OrderFilters struct {
+	CompanyID  *string
 	DateFrom    *string
 	DateTo      *string
 	Status      *OrderStatus

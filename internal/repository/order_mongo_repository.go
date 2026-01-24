@@ -34,6 +34,9 @@ func (r *orderMongoRepository) CreateIndexes(ctx context.Context) error {
 			Keys: bson.D{{Key: "sale_type", Value: 1}},
 		},
 		{
+			Keys: bson.D{{Key: "company_id", Value: 1}},
+		},
+		{
 			Keys: bson.D{{Key: "created_at", Value: -1}},
 		},
 		{
@@ -319,6 +322,10 @@ func (r *orderMongoRepository) GetMetrics(ctx context.Context, filters order.Ord
 
 // applyFilters applies filters to the query
 func (r *orderMongoRepository) applyFilters(filter bson.M, filters order.OrderFilters) {
+	if filters.CompanyID != nil {
+		filter["company_id"] = *filters.CompanyID
+	}
+
 	if filters.Status != nil {
 		filter["status"] = *filters.Status
 	}

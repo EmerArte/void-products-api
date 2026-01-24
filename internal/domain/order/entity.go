@@ -27,6 +27,14 @@ const (
 	SaleTypeOnSite   SaleType = "ON_SITE"
 )
 
+// PaymentType represents the payment method
+type PaymentType string
+
+const (
+	PaymentTypeBankTransfer PaymentType = "BANK_TRANSFER"
+	PaymentTypeCash         PaymentType = "CASH"
+)
+
 // IDType represents the type of identification
 type IDType string
 
@@ -40,9 +48,11 @@ const (
 // Order represents a sales order
 type Order struct {
 	ID                string         `json:"id" bson:"_id"`
+	CompanyID         string         `json:"company_id" bson:"company_id"`
 	Code              string         `json:"code" bson:"code"`
 	Status            OrderStatus    `json:"status" bson:"status"`
 	SaleType          SaleType       `json:"sale_type" bson:"sale_type"`
+	PaymentType       PaymentType    `json:"payment_type" bson:"payment_type"`
 	Products          []OrderProduct `json:"products" bson:"products"`
 	Total             int64          `json:"total" bson:"total"` // In cents
 	Note              *string        `json:"note,omitempty" bson:"note,omitempty"`
@@ -100,6 +110,16 @@ func (o *Order) CalculateTotal() {
 
 // Validate validates the order business rules
 func (o *Order) Validate() error {
+	if o.CompanyID == "" {
+		return ErrCompanyIDRequired
+	}
+	if o.PaymentType == "" {
+		return ErrPaymentTypeRequired
+	}
+	if !o.IsValidPaymentType(o.PaymentType) {
+		return ErrInvalidPaymentType
+	}
+
 	// Validate products
 	if len(o.Products) == 0 {
 		return ErrNoProducts
@@ -178,6 +198,20 @@ func (o *Order) IsValidStatus(status OrderStatus) bool {
 	}
 	for _, s := range validStatuses {
 		if s == status {
+			return true
+		}
+	}
+	return false
+}
+
+// IsValidPaymentType checks if the payment type is valid
+func (o *Order) IsValidPaymentType(paymentType PaymentType) bool {
+	validTypes := []PaymentType{
+		PaymentTypeBankTransfer,
+		PaymentTypeCash,
+	}
+	for _, t := range validTypes {
+		if t == paymentType {
 			return true
 		}
 	}

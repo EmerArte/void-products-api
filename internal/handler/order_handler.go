@@ -222,6 +222,11 @@ func (h *OrderHandler) GetByCode(c *gin.Context) {
 func (h *OrderHandler) parseFilters(c *gin.Context) order.OrderFilters {
 	filters := order.OrderFilters{}
 
+	// Parse company filter
+	if companyID := c.Query("company_id"); companyID != "" {
+		filters.CompanyID = &companyID
+	}
+
 	// Parse pagination
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "50"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
@@ -276,6 +281,8 @@ func (h *OrderHandler) mapErrorToStatusCode(err error) int {
 	switch {
 	case errors.Is(err, order.ErrOrderNotFound):
 		return http.StatusNotFound
+	case errors.Is(err, order.ErrProductNotFound):
+		return http.StatusNotFound
 	case errors.Is(err, order.ErrInvalidStatusTransition):
 		return http.StatusConflict
 	case errors.Is(err, order.ErrOrderCannotBeModified):
@@ -283,11 +290,15 @@ func (h *OrderHandler) mapErrorToStatusCode(err error) int {
 	case errors.Is(err, order.ErrOrderCodeAlreadyExists):
 		return http.StatusConflict
 	case errors.Is(err, order.ErrNoProducts),
+		errors.Is(err, order.ErrCompanyIDRequired),
+		errors.Is(err, order.ErrPaymentTypeRequired),
+		errors.Is(err, order.ErrInvalidPaymentType),
 		errors.Is(err, order.ErrInvalidProductID),
 		errors.Is(err, order.ErrInvalidProductName),
 		errors.Is(err, order.ErrInvalidProductQuantity),
 		errors.Is(err, order.ErrInvalidProductPrice),
 		errors.Is(err, order.ErrDuplicateProduct),
+		errors.Is(err, order.ErrProductCompanyMismatch),
 		errors.Is(err, order.ErrCustomerRequiredForDelivery),
 		errors.Is(err, order.ErrCustomerNameRequired),
 		errors.Is(err, order.ErrCustomerPhoneRequired),

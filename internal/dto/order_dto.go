@@ -5,6 +5,7 @@ import "github.com/emerarteaga/products-api/internal/domain/order"
 // CreateOrderRequest represents the request to create an order
 type CreateOrderRequest struct {
 	SaleType          order.SaleType        `json:"sale_type" binding:"required,oneof=DELIVERY ON_SITE"`
+	PaymentType       order.PaymentType     `json:"payment_type" binding:"required,oneof=BANK_TRANSFER CASH"`
 	Products          []OrderProductRequest `json:"products" binding:"required,min=1,dive"`
 	Note              *string               `json:"note" binding:"omitempty,max=500"`
 	Customer          *CustomerRequest      `json:"customer" binding:"omitempty"`
@@ -60,6 +61,7 @@ func (r *CreateOrderRequest) ToCreateInput() order.CreateInput {
 
 	return order.CreateInput{
 		SaleType:          r.SaleType,
+		PaymentType:       r.PaymentType,
 		Products:          products,
 		Note:              r.Note,
 		Customer:          customer,
@@ -73,9 +75,11 @@ func (r *CreateOrderRequest) ToCreateInput() order.CreateInput {
 // OrderCreatedResponse represents the response after creating an order
 type OrderCreatedResponse struct {
 	ID        string            `json:"id"`
+	CompanyID string            `json:"company_id"`
 	Code      string            `json:"code"`
 	Status    order.OrderStatus `json:"status"`
 	SaleType  order.SaleType    `json:"sale_type"`
+	PaymentType order.PaymentType `json:"payment_type"`
 	Total     int64             `json:"total"`
 	CreatedAt string            `json:"created_at"`
 	UpdatedAt string            `json:"updated_at"`
@@ -85,9 +89,11 @@ type OrderCreatedResponse struct {
 func ToCreatedResponse(o *order.Order) OrderCreatedResponse {
 	return OrderCreatedResponse{
 		ID:        o.ID,
+		CompanyID: o.CompanyID,
 		Code:      o.Code,
 		Status:    o.Status,
 		SaleType:  o.SaleType,
+		PaymentType: o.PaymentType,
 		Total:     o.Total,
 		CreatedAt: o.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		UpdatedAt: o.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
@@ -98,6 +104,7 @@ func ToCreatedResponse(o *order.Order) OrderCreatedResponse {
 type OrderTrackResponse struct {
 	Code         string            `json:"code"`
 	Status       order.OrderStatus `json:"status"`
+	PaymentType  order.PaymentType `json:"payment_type"`
 	CustomerName string            `json:"customer_name"`
 	UpdatedAt    string            `json:"updated_at"`
 }
@@ -112,6 +119,7 @@ func ToTrackResponse(o *order.Order) OrderTrackResponse {
 	return OrderTrackResponse{
 		Code:         o.Code,
 		Status:       o.Status,
+		PaymentType:  o.PaymentType,
 		CustomerName: customerName,
 		UpdatedAt:    o.UpdatedAt.Format("2006-01-02T15:04:05Z07:00"),
 	}
@@ -126,6 +134,7 @@ type PartialUpdateOrderRequest struct {
 	Code              string             `json:"code" binding:"required"`
 	Status            *order.OrderStatus `json:"status" binding:"omitempty,oneof=CREATED VERIFIED IN_PROGRESS OUT_FOR_DELIVERY DELIVERED CANCELLED"`
 	Note              *string            `json:"note" binding:"omitempty,max=500"`
+	PaymentType       *order.PaymentType `json:"payment_type" binding:"omitempty,oneof=BANK_TRANSFER CASH"`
 	PaymentReceiptURL *string            `json:"payment_receipt_url" binding:"omitempty,url"`
 	PaymentAccountID  *string            `json:"payment_account_id" binding:"omitempty"`
 	// Products explicitly NOT allowed in PATCH
@@ -136,6 +145,7 @@ func (r *PartialUpdateOrderRequest) ToPartialUpdateInput() order.PartialUpdateIn
 	return order.PartialUpdateInput{
 		Status:            r.Status,
 		Note:              r.Note,
+		PaymentType:       r.PaymentType,
 		PaymentReceiptURL: r.PaymentReceiptURL,
 		PaymentAccountID:  r.PaymentAccountID,
 	}
@@ -152,6 +162,7 @@ type ModifyOrderRequest struct {
 	ShippingAddress *string               `json:"shipping_address" binding:"omitempty,max=500"`
 	Customer        *CustomerRequest      `json:"customer" binding:"omitempty"`
 	Note            *string               `json:"note" binding:"omitempty,max=500"`
+	PaymentType     *order.PaymentType    `json:"payment_type" binding:"omitempty,oneof=BANK_TRANSFER CASH"`
 }
 
 // ToModifyInput converts DTO to service input
@@ -188,6 +199,7 @@ func (r *ModifyOrderRequest) ToModifyInput() order.ModifyInput {
 		ShippingAddress: r.ShippingAddress,
 		Customer:        customer,
 		Note:            r.Note,
+		PaymentType:     r.PaymentType,
 	}
 }
 
@@ -198,9 +210,11 @@ func (r *ModifyOrderRequest) ToModifyInput() order.ModifyInput {
 // OrderResponse represents a complete order response
 type OrderResponse struct {
 	ID                string                 `json:"id"`
+	CompanyID         string                 `json:"company_id"`
 	Code              string                 `json:"code"`
 	Status            order.OrderStatus      `json:"status"`
 	SaleType          order.SaleType         `json:"sale_type"`
+	PaymentType       order.PaymentType      `json:"payment_type"`
 	Products          []OrderProductResponse `json:"products"`
 	Total             int64                  `json:"total"`
 	Note              *string                `json:"note,omitempty"`
@@ -259,9 +273,11 @@ func ToOrderResponse(o *order.Order) OrderResponse {
 
 	return OrderResponse{
 		ID:                o.ID,
+		CompanyID:         o.CompanyID,
 		Code:              o.Code,
 		Status:            o.Status,
 		SaleType:          o.SaleType,
+		PaymentType:       o.PaymentType,
 		Products:          products,
 		Total:             o.Total,
 		Note:              o.Note,

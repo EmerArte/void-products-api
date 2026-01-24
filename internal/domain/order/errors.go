@@ -8,6 +8,11 @@ var (
 	ErrInvalidOrderID         = errors.New("invalid order ID")
 	ErrInvalidOrderCode       = errors.New("invalid order code")
 	ErrOrderCodeAlreadyExists = errors.New("order code already exists")
+	ErrCompanyIDRequired      = errors.New("company ID is required")
+	ErrProductNotFound        = errors.New("product not found")
+	ErrProductCompanyMismatch = errors.New("products belong to different companies")
+	ErrPaymentTypeRequired    = errors.New("payment type is required")
+	ErrInvalidPaymentType     = errors.New("invalid payment type")
 )
 
 // Product validation errors

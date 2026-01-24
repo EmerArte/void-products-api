@@ -68,7 +68,7 @@ func (s *Server) Start() error {
 		}
 	}
 
-	orderService := order.NewService(orderRepo)
+	orderService := order.NewService(orderRepo, productRepo)
 	orderHandler := handler.NewOrderHandler(orderService)
 
 	// Initialize Cloudinary client and image handler
