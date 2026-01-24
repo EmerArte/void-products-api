@@ -1,43 +1,23 @@
 version: '3.8'
 
 services:
-  # --- AQUÍ ESTÁ EL SERVICIO QUE TE FALTA ---
   api:
     build: .
-    container_name: products-api
+    container_name: businnes-api
     ports:
       - "8080:8080"
-    depends_on:
-      mongodb:
-        condition: service_healthy
+    # Quitamos el 'depends_on' porque Atlas ya está siempre encendido en la nube
     environment:
       - SERVER_PORT=8080
       - SERVER_MODE=debug
-      - DATABASE_URI=mongodb://mongodb:27017
-      - DATABASE_NAME=products_db
-      # CORS Configuration for Astro Frontend
-      - CORS_ALLOWED_ORIGINS=http://localhost:4322,http://localhost:3000,http://127.0.0.1:4322
-      - CORS_ALLOWED_METHODS=GET,POST,PUT,DELETE,OPTIONS
+      - DATABASE_URI=${DATABASE_URI}
+      - DATABASE_NAME=${DATABASE_NAME}
+      - CORS_ALLOWED_ORIGINS=http://localhost:4321,http://localhost:4322,http://localhost:3000,http://localhost:3001
+      - CORS_ALLOWED_METHODS=GET,POST,PUT,DELETE,OPTIONS,PATCH
       - CORS_ALLOWED_HEADERS=Content-Type,Authorization,X-Requested-With
+      # Cloudinary Configuration (REQUIRED for image uploads)
+      - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}
+      - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY}
+      - CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET}
     restart: on-failure
 
-  # --- AQUÍ ESTÁ LA BASE DE DATOS ---
-  mongodb:
-    image: mongo:7.0
-    container_name: products-mongo
-    restart: unless-stopped
-    ports:
-      - "27017:27017"
-    environment:
-      MONGO_INITDB_DATABASE: products_db
-    volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-volumes:
-  mongodb_data:
-    driver: local
