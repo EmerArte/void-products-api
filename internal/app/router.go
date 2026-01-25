@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func SetupRouter(productHandler *handler.ProductHandler, orderHandler *handler.OrderHandler, imageHandler *handler.ImageHandler, cfg *config.Config) *gin.Engine {
+func SetupRouter(productHandler *handler.ProductHandler, orderHandler *handler.OrderHandler, imageHandler *handler.ImageHandler, parameterHandler *handler.ParameterHandler, cfg *config.Config) *gin.Engine {
 	router := gin.New()
 	router.Use(customhttp.Recovery())
 	router.Use(customhttp.Logger())
@@ -69,6 +69,14 @@ func SetupRouter(productHandler *handler.ProductHandler, orderHandler *handler.O
 		{
 			images.POST("/upload", imageHandler.Upload)
 			images.DELETE("", imageHandler.Delete)
+		}
+
+		// Parameter endpoints (configuration key-value store)
+		parameters := v1.Group("/parameters")
+		{
+			parameters.POST("", parameterHandler.Create)
+			parameters.GET("", parameterHandler.GetAll)
+			parameters.GET("/:key", parameterHandler.GetByKey)
 		}
 	}
 

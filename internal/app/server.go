@@ -11,6 +11,7 @@ import (
 
 	"github.com/emerarteaga/products-api/internal/config"
 	"github.com/emerarteaga/products-api/internal/domain/order"
+	"github.com/emerarteaga/products-api/internal/domain/parameter"
 	"github.com/emerarteaga/products-api/internal/domain/product"
 	"github.com/emerarteaga/products-api/internal/handler"
 	"github.com/emerarteaga/products-api/internal/infra/cloudinary"
@@ -79,8 +80,24 @@ func (s *Server) Start() error {
 	}
 	imageHandler := handler.NewImageHandler(cloudinaryClient)
 
+	// Initialize parameter module
+	parametersCollection := mongoClient.Database.Collection("parameters")
+	parameterRepo := repository.NewParameterMongoRepository(parametersCollection)
+
+	// Create indexes for parameters
+	if mongoRepo, ok := parameterRepo.(interface{ CreateIndexes(context.Context) error }); ok {
+		if err := mongoRepo.CreateIndexes(ctx); err != nil {
+			logger.Warn("failed to create parameter indexes", "error", err)
+		} else {
+			logger.Info("parameter indexes created successfully")
+		}
+	}
+
+	parameterService := parameter.NewService(parameterRepo)
+	parameterHandler := handler.NewParameterHandler(parameterService)
+
 	gin.SetMode(s.config.Server.Mode)
-	router := SetupRouter(productHandler, orderHandler, imageHandler, s.config)
+	router := SetupRouter(productHandler, orderHandler, imageHandler, parameterHandler, s.config)
 
 	s.httpServer = &http.Server{
 		Addr:    fmt.Sprintf(":%d", s.config.Server.Port),
