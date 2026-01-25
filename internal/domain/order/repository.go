@@ -27,10 +27,10 @@ type OrderMetrics struct {
 
 // ProductSalesSummary represents product sales aggregation
 type ProductSalesSummary struct {
-	ProductID     string `json:"product_id"`
-	Name          string `json:"name"`
-	TotalQuantity int    `json:"total_quantity"`
-	TotalRevenue  int64  `json:"total_revenue"`
+	ProductID     string `json:"product_id" bson:"product_id"`
+	Name          string `json:"name" bson:"name"`
+	TotalQuantity int    `json:"total_quantity" bson:"total_quantity"`
+	TotalRevenue  int64  `json:"total_revenue" bson:"total_revenue"`
 }
 
 // Repository defines the contract for order data operations
