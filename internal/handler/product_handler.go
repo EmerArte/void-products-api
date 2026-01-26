@@ -91,9 +91,16 @@ func (h *ProductHandler) GetByCompanyID(c *gin.Context) {
 		return
 	}
 
-	// Convert to list responses (simplified view)
-	listResponses := dto.ToListResponses(products)
-	response.Paginated(c, http.StatusOK, listResponses, total, filters.Limit, filters.Offset)
+	// Check if full details are requested
+	fullDetails := c.Query("full_details") == "true"
+
+	if fullDetails {
+		response.Paginated(c, http.StatusOK, products, total, filters.Limit, filters.Offset)
+	} else {
+		// Convert to list responses (simplified view)
+		listResponses := dto.ToListResponses(products)
+		response.Paginated(c, http.StatusOK, listResponses, total, filters.Limit, filters.Offset)
+	}
 }
 
 // GetBySalePointID handles GET /api/v1/products/sale-point/:sale_point_id
@@ -110,9 +117,16 @@ func (h *ProductHandler) GetBySalePointID(c *gin.Context) {
 		return
 	}
 
-	// Convert to list responses (simplified view)
-	listResponses := dto.ToListResponses(products)
-	response.Paginated(c, http.StatusOK, listResponses, total, filters.Limit, filters.Offset)
+	// Check if full details are requested
+	fullDetails := c.Query("full_details") == "true"
+
+	if fullDetails {
+		response.Paginated(c, http.StatusOK, products, total, filters.Limit, filters.Offset)
+	} else {
+		// Convert to list responses (simplified view)
+		listResponses := dto.ToListResponses(products)
+		response.Paginated(c, http.StatusOK, listResponses, total, filters.Limit, filters.Offset)
+	}
 }
 
 // Update handles PUT /api/v1/products/:id
