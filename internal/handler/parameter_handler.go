@@ -97,6 +97,51 @@ func (h *ParameterHandler) GetByKey(c *gin.Context) {
 	response.Success(c, http.StatusOK, dto.ToParameterResponse(p), "")
 }
 
+// Update handles PUT /api/v1/parameters/:key
+func (h *ParameterHandler) Update(c *gin.Context) {
+	key := c.Param("key")
+	if key == "" {
+		response.Error(c, http.StatusBadRequest, nil, "Parameter key is required")
+		return
+	}
+
+	var req dto.UpdateParameterRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		logger.Warn("invalid request body", "error", err)
+		errorMsg, details := FormatValidationErrors(err)
+		if details != nil {
+			responseDetails := make([]response.ValidationErrorDetail, len(details))
+			for i, d := range details {
+				responseDetails[i] = response.ValidationErrorDetail{
+					Field:   d.Field,
+					Message: d.Message,
+				}
+			}
+			response.ValidationError(c, http.StatusBadRequest, errorMsg, "Validation failed", responseDetails)
+			return
+		}
+		response.Error(c, http.StatusBadRequest, err, "Invalid request body")
+		return
+	}
+
+	// Convert DTO to service input
+	input := req.ToUpdateInput(key)
+
+	p, err := h.service.Update(c.Request.Context(), input)
+	if err != nil {
+		if errors.Is(err, parameter.ErrParameterNotFound) {
+			response.Error(c, http.StatusNotFound, err, "Parameter not found")
+			return
+		}
+		logger.Error("failed to update parameter", "error", err, "key", key)
+		response.Error(c, http.StatusInternalServerError, err, "Failed to update parameter")
+		return
+	}
+
+	logger.Info("parameter updated", "parameter_id", p.ID, "key", p.Key)
+	response.Success(c, http.StatusOK, dto.ToParameterResponse(p), "Parameter updated successfully")
+}
+
 // parseFilters parses query parameters into ParameterFilters
 func (h *ParameterHandler) parseFilters(c *gin.Context) parameter.ParameterFilters {
 	filters := parameter.ParameterFilters{}

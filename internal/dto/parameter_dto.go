@@ -10,6 +10,19 @@ type CreateParameterRequest struct {
 	Value map[string]interface{} `json:"value" binding:"required"`
 }
 
+// UpdateParameterRequest represents the request to update a parameter
+type UpdateParameterRequest struct {
+	Value map[string]interface{} `json:"value" binding:"required"`
+}
+
+// ToUpdateInput converts DTO to service input
+func (r *UpdateParameterRequest) ToUpdateInput(key string) parameter.UpdateInput {
+	return parameter.UpdateInput{
+		Key:   key,
+		Value: r.Value,
+	}
+}
+
 // ParameterResponse represents the response for a parameter
 type ParameterResponse struct {
 	ID        string                 `json:"id"`

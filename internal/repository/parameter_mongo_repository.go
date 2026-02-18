@@ -137,3 +137,29 @@ func (r *parameterMongoRepository) ExistsByKey(ctx context.Context, key string) 
 
 	return count > 0, nil
 }
+
+// Update updates an existing parameter by key
+func (r *parameterMongoRepository) Update(ctx context.Context, key string, value map[string]interface{}) (*parameter.Parameter, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	filter := bson.M{"key": key}
+	update := bson.M{
+		"$set": bson.M{
+			"value":      value,
+			"updated_at": time.Now(),
+		},
+	}
+
+	opts := options.FindOneAndUpdate().SetReturnDocument(options.After)
+	var p parameter.Parameter
+	err := r.collection.FindOneAndUpdate(ctx, filter, update, opts).Decode(&p)
+	if err != nil {
+		if err == mongo.ErrNoDocuments {
+			return nil, parameter.ErrParameterNotFound
+		}
+		return nil, fmt.Errorf("failed to update parameter: %w", err)
+	}
+
+	return &p, nil
+}

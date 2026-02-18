@@ -87,3 +87,29 @@ func (s *Service) GetAll(ctx context.Context, filters ParameterFilters) ([]*Para
 
 	return parameters, total, nil
 }
+
+// UpdateInput represents input for updating a parameter
+type UpdateInput struct {
+	Key   string
+	Value map[string]interface{}
+}
+
+// Update updates an existing parameter
+func (s *Service) Update(ctx context.Context, input UpdateInput) (*Parameter, error) {
+	if input.Key == "" {
+		return nil, ErrInvalidKey
+	}
+
+	// Validate value is not empty
+	if input.Value == nil || len(input.Value) == 0 {
+		return nil, fmt.Errorf("value cannot be empty")
+	}
+
+	// Update in repository
+	p, err := s.repo.Update(ctx, input.Key, input.Value)
+	if err != nil {
+		return nil, err
+	}
+
+	return p, nil
+}

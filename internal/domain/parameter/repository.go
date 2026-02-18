@@ -14,6 +14,9 @@ type Repository interface {
 	// Create creates a new parameter
 	Create(ctx context.Context, parameter *Parameter) error
 
+	// Update updates an existing parameter by key
+	Update(ctx context.Context, key string, value map[string]interface{}) (*Parameter, error)
+
 	// FindByKey retrieves a parameter by its key
 	FindByKey(ctx context.Context, key string) (*Parameter, error)
 
